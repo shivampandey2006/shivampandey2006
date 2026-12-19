@@ -7,15 +7,19 @@ from urllib.request import Request, urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 USER = os.environ.get("GH_USER", "shivampandey2006")
-NAME = "Shivam"
-OUT = os.path.join(HERE, "..", "img")
+NAME = "Shivam Pandey"
+OUT = os.environ.get("PROFILE_IMG_DIR", os.path.join(HERE, "..", "img"))
 STATIC = os.environ.get("STATIC") == "1"
 
 BG, CARD, LINE, YEL = "#0e0e11", "#15151a", "#26262d", "#fff500"
 INK, SOFT, MUTE, DIM = "#f1f1ec", "#b9b9c0", "#9d9da5", "#7f7f88"
 
 def b64(name):
-    with open(os.path.join(HERE, "fonts", name), "rb") as f:
+    path = os.path.join(HERE, "fonts", name)
+    # Custom fonts are optional; SVGs fall back to system fonts if unavailable.
+    if not os.path.isfile(path):
+        return ""
+    with open(path, "rb") as f:
         return base64.b64encode(f.read()).decode()
 
 CSS = (f"@font-face{{font-family:'SG';src:url(data:font/woff2;base64,{b64('sg.woff2')}) format('woff2');font-weight:100 900}}"
@@ -68,14 +72,22 @@ query($login:String!){ user(login:$login){
   } } }"""
 
 def fetch():
+    token = os.environ.get("GH_TOKEN")
+    if not token:
+        raise SystemExit("Missing GH_TOKEN. Add a GitHub token as the GH_TOKEN environment variable.")
+
     req = Request("https://api.github.com/graphql",
                   data=json.dumps({"query": QUERY, "variables": {"login": USER}}).encode(),
-                  headers={"Authorization": f"bearer {os.environ['GH_TOKEN']}", "Content-Type": "application/json",
+                  headers={"Authorization": f"bearer {token}", "Content-Type": "application/json",
                            "User-Agent": "profile-readme"})
-    data = json.load(urlopen(req))
-    if "errors" in data:
-        raise SystemExit(data["errors"])
-    return data["data"]["user"]
+    with urlopen(req) as response:
+        data = json.load(response)
+    if data.get("errors"):
+        raise SystemExit(f"GitHub GraphQL API error: {data['errors']}")
+    user = data.get("data", {}).get("user")
+    if user is None:
+        raise SystemExit(f"GitHub user not found: {USER}")
+    return user
 
 def demo():
     rnd = random.Random(11)
@@ -104,7 +116,7 @@ def hero():
               f'<rect x="62" y="34" width="76" height="8" fill="{YEL}"/>'
               + T(100, 138, "S", "s", 104, 800, INK, "middle") + '</g>')
     pills, x = [], 208
-    for i, lab in enumerate(["full-stack developer", "React + Node.js", "UIT-RGPV Bhopal"]):
+    for i, lab in enumerate(["frontend developer", "React.js + C++", "UIT-RGPV Bhopal"]):
         p, x = pill(x, 214, lab, i == 0)
         pills.append(p)
     tag_txt = f"@{USER}"
@@ -116,10 +128,10 @@ def hero():
             + T(206, 118, "Hi, I'm", "s up", 68, 800, INK, ls=-2.4, extra='style="animation-delay:.1s"')
             + f'<rect x="410" y="60" width="246" height="76" rx="12" fill="{YEL}" class="up" style="animation-delay:.2s"/>'
             + T(422, 118, NAME, "s up", 68, 800, BG, ls=-2.4, extra='style="animation-delay:.2s"')
-            + T(208, 176, "CSE student at UIT-RGPV Bhopal. I build full-stack web apps with React and Node.",
+            + T(208, 176, "B.Tech CSE student at UIT-RGPV Bhopal. Focused on frontend development.",
                 "s up", 23, 400, SOFT, extra='style="animation-delay:.3s"')
             + up(.45, "".join(pills)) + tag)
-    return frame(1200, 300, body, "Hi, I'm Shivam. CSE student at UIT-RGPV Bhopal. I build full-stack web apps with React and Node.")
+    return frame(1200, 300, body, "Hi, I'm Shivam Pandey. B.Tech CSE student at UIT-RGPV Bhopal, focused on frontend development.")
 
 def button(label, primary):
     w, h = 140, 46
@@ -142,7 +154,7 @@ def stats(u):
              (f"{months[mk]:,}", ["my most productive month,", mname], False),
              (f"{best['contributionCount']:,}", ["my record for a single day,", bdate], False)]
     b = [T(48, 72, "On GitHub", "s up", 34, 800, INK, ls=-1),
-         T(1152, 70, f"redrawn every night · {dt.date.today().strftime('%-d %b %Y')}", "m up", 14, 400, DIM, "end")]
+         T(1152, 70, f"redrawn every night · {dt.date.today().strftime('%d %b %Y').lstrip('0')}", "m up", 14, 400, DIM, "end")]
     for i, (num, lines, hot) in enumerate(cards):
         x = 48 + i * 376
         inner = (f'<rect x="{x}" y="108" width="352" height="168" rx="16" fill="{YEL if hot else CARD}" stroke="{YEL if hot else LINE}"/>'
@@ -213,14 +225,14 @@ def months(u):
 
 def terminal(u):
     gf = u["followers"]["totalCount"]
-    rows = [(112, "cmd", "whoami"), (146, "b", "shivam  ·  CSE student  ·  full-stack developer"),
-            (180, "soft", "I build full-stack web apps, one commit at a time."),
+    rows = [(112, "cmd", "whoami"), (146, "b", "shivam pandey  ·  B.Tech CSE student"),
+            (180, "soft", "Focused on frontend development and problem solving."),
             (226, "cmd", "cat now.txt"),
-            (260, "b", "→ second year CSE at UIT-RGPV Bhopal"),
-            (294, "b", "→ building with React, Node.js, Express and Redux"),
-            (328, "b", "→ shipping projects on Vercel"),
+            (260, "b", "→ second-year CSE student at UIT-RGPV Bhopal"),
+            (294, "b", "→ building frontend projects with React.js"),
+            (328, "b", "→ learning backend with Node.js, Express.js and MongoDB"),
             (374, "cmd", "cat stack.txt"),
-            (408, "soft", "React  ·  Node.js  ·  Express  ·  Redux  ·  Tailwind CSS  ·  C++")]
+            (408, "soft", "React.js  ·  Node.js  ·  Express.js  ·  MongoDB  ·  C++  ·  DSA")]
     b = [f'<rect x="24" y="24" width="1152" height="472" rx="14" fill="#121217" stroke="{LINE}"/>',
          f'<circle cx="50" cy="52" r="6" fill="#ff6b6b"/><circle cx="70" cy="52" r="6" fill="#3a3a42"/><circle cx="90" cy="52" r="6" fill="{YEL}"/>',
          T(600, 57, f"{NAME.lower()}@github: ~", "m", 14, 400, DIM, "middle"),
@@ -234,7 +246,7 @@ def terminal(u):
         b.append(f'<g class="ty" style="animation-delay:{d}s">{g}</g>')
     b.append(T(64, 454, "$", "m", 18, 700, YEL))
     b.append(f'<rect x="88" y="438" width="11" height="20" fill="{YEL}" class="bl"/>')
-    return frame(1200, 520, "".join(b), f"whoami: {NAME}, CSE student and full-stack developer.")
+    return frame(1200, 520, "".join(b), f"whoami: {NAME}, B.Tech CSE student focused on frontend development.")
 
 def follow_gh(u):
     n = u["followers"]["totalCount"]
@@ -258,7 +270,7 @@ def connect_li():
     return frame(590, 224, "".join(b), "Let's connect on LinkedIn")
 
 def stack():
-    chips = ["React.js", "Node.js", "Express.js", "Redux", "Tailwind CSS", "C++", "Vercel"]
+    chips = ["React.js", "Node.js", "Express.js", "MongoDB", "C++", "DSA"]
     b = [T(48, 72, "Stack", "s up", 34, 800, INK, ls=-1), T(1152, 70, "tools I build with", "m up", 14, 400, DIM, "end")]
     x = 48
     for i, c in enumerate(chips):
@@ -267,7 +279,7 @@ def stack():
                  f'<circle cx="{x + 24:.0f}" cy="135" r="5" fill="{YEL}"/>' + T(f"{x + 40:.0f}", 141, c, "m", 16, 700, INK))
         b.append(up(.1 + i * .06, inner))
         x += w + 14
-    return frame(1200, 184, "".join(b), "Stack: React, Node.js, Express, Redux, Tailwind CSS, C++, Vercel")
+    return frame(1200, 184, "".join(b), "Stack: React.js, Node.js, Express.js, MongoDB, C++, DSA")
 
 def main():
     u = demo() if "--demo" in sys.argv else fetch()
